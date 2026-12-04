@@ -9,6 +9,7 @@ import logging
 
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.db.models import Q
+from django.utils.decorators import method_decorator
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -24,12 +25,14 @@ from apps.accounts.serializers import (
     UserSerializer,
     WithStorageStats,
 )
+from apps.common.csrf import csrf_protect_json
 from apps.storage.models import StoredFile
 from apps.storage.services import remove_user_storage
 
 logger = logging.getLogger('mycloud')
 
 
+@method_decorator(csrf_protect_json, name='dispatch')
 class RegisterView(APIView):
     """POST /api/auth/register/ — регистрация.
 
@@ -55,6 +58,7 @@ class RegisterView(APIView):
         )
 
 
+@method_decorator(csrf_protect_json, name='dispatch')
 class LoginView(APIView):
     """POST /api/auth/login/ — вход по логину и паролю."""
 

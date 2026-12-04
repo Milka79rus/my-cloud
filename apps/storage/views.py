@@ -12,6 +12,7 @@
 """
 
 import logging
+import mimetypes
 from pathlib import Path
 
 from django.conf import settings
@@ -31,6 +32,16 @@ from apps.storage.serializers import (
 )
 
 logger = logging.getLogger('mycloud')
+# Предпросмотр отдаётся inline только для типов, которые браузер показывает
+# без исполнения скриптов. SVG сюда намеренно не входит: внутри может быть
+# <script>, и он выполнился бы в origin приложения.
+INLINE_SAFE_TYPES = frozenset({
+    'application/pdf',
+    'image/gif',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+})
 
 
 def get_file_for_user(request, file_id: int):
@@ -312,8 +323,16 @@ class PublicFilePreviewView(APIView):
                 status=status.HTTP_410_GONE,
             )
 
-        return FileResponse(
+        mime, _ = mimetypes.guess_type(record.original_name)
+        inline = mime in INLINE_SAFE_TYPES
+
+        response = FileResponse(
             open(path, 'rb'),
-            as_attachment=False,
+            as_attachment=not inline,
             filename=record.original_name,
+            content_type=mime if inline else 'application/octet-stream',
         )
+        # Браузер не должен угадывать тип сам: иначе загруженный .svg или .html
+        # исполнится в origin приложения.
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
