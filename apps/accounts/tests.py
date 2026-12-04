@@ -328,4 +328,3 @@ class AdminPermissionTests(APITestCase):
 
         self.assertEqual(response.status_code, 204)
         self.assertFalse(User.objects.filter(pk=self.regular.pk).exists())
-

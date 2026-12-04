@@ -16,5 +16,8 @@ urlpatterns = [
 
     # Публичный доступ по специальной ссылке — без аутентификации.
     path('public/<str:token>/', views.PublicFileDownloadView.as_view(), name='public-download'),
-    path('public/<str:token>/preview/', views.PublicFilePreviewView.as_view(), name='public-preview'),
+    path(
+        'public/<str:token>/preview/',
+        views.PublicFilePreviewView.as_view(), name='public-preview',
+    ),
 ]

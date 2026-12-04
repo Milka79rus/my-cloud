@@ -15,5 +15,8 @@ urlpatterns = [
     # Управление пользователями — только администратор.
     path('users/', views.UserListView.as_view(), name='user-list'),
     path('users/<int:pk>/', views.UserDetailView.as_view(), name='user-detail'),
-    path('users/<int:pk>/files-count/', views.UserFilesCountView.as_view(), name='user-files-count'),
+    path(
+        'users/<int:pk>/files-count/',
+        views.UserFilesCountView.as_view(), name='user-files-count',
+    ),
 ]

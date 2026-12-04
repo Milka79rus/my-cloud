@@ -110,7 +110,6 @@ class FileListView(APIView):
             'is_own_storage': owner.pk == request.user.pk,
         })
 
-
     def post(self, request):
         """Загрузить файл в хранилище (своё или чужое, если админ)."""
         user_id = request.query_params.get('user_id') or request.data.get('user_id')
@@ -231,7 +230,10 @@ class FileDownloadView(APIView):
             )
 
         StoredFile.objects.mark_downloaded(record)
-        logger.info('Скачивание файла «%s» пользователем %s', record.original_name, request.user.login)
+        logger.info(
+            'Скачивание файла «%s» пользователем %s',
+            record.original_name, request.user.login,
+        )
 
         # Имя в ответе — оригинальное, а не UUID на диске. Требование задания.
         return FileResponse(

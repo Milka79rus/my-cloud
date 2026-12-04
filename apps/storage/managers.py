@@ -49,8 +49,6 @@ class StoredFileManager(models.Manager):
 
     def create_file(self, *, owner, uploaded_file, comment: str = ''):
         """Сохранить загруженный файл на диск и создать запись в БД."""
-        from apps.storage.models import StoredFile
-
         directory = ensure_user_directory(owner)
         original_name = os.path.basename(uploaded_file.name) or 'file'
         stored_name = make_stored_name(original_name)
