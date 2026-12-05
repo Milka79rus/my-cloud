@@ -119,18 +119,15 @@ const authSlice = createSlice({
         state.errorField = action.payload?.field || null;
       })
 
-      // Выход.
+      // Выход. Обработчика rejected намеренно нет: если сервер не закрыл
+      // сессию, пользователь остаётся вошедшим — иначе после перезагрузки
+      // он окажется авторизованным, считая себя вышедшим. Текст ошибки
+      // показывает Layout, он локальный и не смешивается с ошибками входа.
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.status = 'anonymous';
         state.error = null;
         state.errorField = null;
-      })
-      .addCase(logoutUser.rejected, (state) => {
-        // Даже если сервер ответил ошибкой, для пользователя выход
-        // состоялся — иначе он останется в подвешенном состоянии.
-        state.user = null;
-        state.status = 'anonymous';
       });
   },
 });

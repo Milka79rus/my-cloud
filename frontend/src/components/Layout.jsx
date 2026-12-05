@@ -6,9 +6,11 @@
  * в зависимости от состояния аутентификации пользователя».
  */
 
+import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
+import ErrorBanner from './ErrorBanner';
 import {
   logoutUser,
   selectIsAdmin,
@@ -23,9 +25,23 @@ export default function Layout() {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const isAdmin = useSelector(selectIsAdmin);
 
+  // Ошибка выхода живёт в компоненте: общий auth.error делят вход
+  // и регистрация, показывать её рядом с кнопкой «Выход» нельзя.
+  const [logoutError, setLogoutError] = useState(null);
+
   const handleLogout = async () => {
-    await dispatch(logoutUser());
-    navigate('/');
+    setLogoutError(null);
+
+    const result = await dispatch(logoutUser());
+
+    // Уводим со страницы только при успехе: иначе пользователь окажется
+    // на главной, оставаясь авторизованным на сервере.
+    if (logoutUser.fulfilled.match(result)) {
+      navigate('/');
+      return;
+    }
+
+    setLogoutError('Не удалось завершить сеанс. Попробуйте ещё раз.');
   };
 
   return (
@@ -66,6 +82,8 @@ export default function Layout() {
           </div>
         </div>
       </header>
+
+      {logoutError && <ErrorBanner message={logoutError} onRetry={handleLogout} />}
 
       <main className="main">
         <Outlet />
