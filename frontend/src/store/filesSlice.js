@@ -9,6 +9,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import { filesApi } from '../api/endpoints';
+import { loginUser, logoutUser, registerUser } from './authSlice';
 
 export const loadFiles = createAsyncThunk(
   'files/load',
@@ -73,6 +74,7 @@ const initialState = {
   filesSize: 0,
   isOwnStorage: true,
   status: 'idle', // idle | loading | success | error
+  requestId: null, // id последнего запроса списка: отсекает запоздавшие ответы
   error: null,
   actionError: null,
   uploading: false,
@@ -92,11 +94,27 @@ const filesSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(loadFiles.pending, (state) => {
+      .addCase(loadFiles.pending, (state, action) => {
         state.status = 'loading';
         state.error = null;
+        state.requestId = action.meta.requestId;
+
+        // Хранилище могло смениться: администратор открыл чужое, не выходя
+        // из аккаунта. Файлы, владельца и статистику предыдущего показывать
+        // нельзя — иначе на экране останутся данные прошлого пользователя.
+        state.items = [];
+        state.owner = null;
+        state.filesCount = 0;
+        state.filesSize = 0;
+        // Признак «своё хранилище» известен уже из аргумента: null — своё,
+        // {id} — чужое. Иначе заголовок успел бы показать «Моё хранилище».
+        state.isOwnStorage = !action.meta.arg;
       })
       .addCase(loadFiles.fulfilled, (state, action) => {
+        // Пока запрос шёл, список могли запросить заново: ответ устаревшего
+        // запроса не должен перетирать актуальные данные.
+        if (action.meta.requestId !== state.requestId) return;
+
         state.status = 'success';
         state.items = action.payload.files;
         state.owner = action.payload.owner;
@@ -105,6 +123,8 @@ const filesSlice = createSlice({
         state.isOwnStorage = action.payload.is_own_storage;
       })
       .addCase(loadFiles.rejected, (state, action) => {
+        if (action.meta.requestId !== state.requestId) return;
+
         state.status = 'error';
         state.error = action.payload || 'Не удалось загрузить файлы.';
       })
@@ -151,7 +171,14 @@ const filesSlice = createSlice({
       })
       .addCase(deleteFile.rejected, (state, action) => {
         state.actionError = action.payload || 'Не удалось удалить файл.';
-      });
+      })
+
+      // Данные прошлой сессии не должны переезжать в новую: после выхода
+      // в сторе остаются файлы и чужое хранилище, при смене пользователя —
+      // данные предыдущего аккаунта.
+      .addCase(logoutUser.fulfilled, () => initialState)
+      .addCase(loginUser.fulfilled, () => initialState)
+      .addCase(registerUser.fulfilled, () => initialState);
   },
 });
 

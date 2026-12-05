@@ -3,7 +3,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 
 import { usersApi } from '../api/endpoints';
-
+import { loginUser, logoutUser, registerUser } from './authSlice';
 export const loadUsers = createAsyncThunk(
   'users/load',
   async (search, { rejectWithValue }) => {
@@ -98,7 +98,13 @@ const usersSlice = createSlice({
       .addCase(removeUser.rejected, (state, action) => {
         state.busyId = null;
         state.actionError = action.payload || 'Не удалось удалить пользователя.';
-      });
+      })
+
+      // Данные прошлой сессии не должны переезжать в новую: после выхода
+      // в сторе остаются список пользователей и строка поиска администратора.
+      .addCase(logoutUser.fulfilled, () => initialState)
+      .addCase(loginUser.fulfilled, () => initialState)
+      .addCase(registerUser.fulfilled, () => initialState);
   },
 });
 
