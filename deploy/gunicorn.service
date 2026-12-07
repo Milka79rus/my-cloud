@@ -1,0 +1,54 @@
+# systemd-сервис для запуска Django через gunicorn на сервере reg.ru.
+#
+# Куда положить:
+#   sudo cp deploy/gunicorn.service /etc/systemd/system/mycloud.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mycloud
+#
+# Перед запуском проверить три вещи:
+#   1. Пользователь mycloud существует (adduser --disabled-password mycloud).
+#   2. Путь /home/mycloud/my-cloud совпадает с реальным.
+#   3. В /home/mycloud/my-cloud/.env лежат DJANGO_SECRET_KEY, DJANGO_DEBUG=False,
+#      DJANGO_ALLOWED_HOSTS с IP сервера и данные PostgreSQL.
+
+[Unit]
+Description=My Cloud (Django через gunicorn)
+Documentation=file:///home/mycloud/my-cloud/deploy/DEPLOY.md
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+
+# Сервис работает от отдельного пользователя, а не от root: если Django
+# скомпрометируют, у процесса не будет прав на всю систему.
+User=mycloud
+Group=mycloud
+WorkingDirectory=/home/mycloud/my-cloud
+
+# Все настройки читаются отсюда. Переменные из этого файла имеют приоритет
+# над .env в каталоге проекта (см. load_dotenv с os.environ.setdefault).
+EnvironmentFile=/home/mycloud/my-cloud/.env
+
+# gthread намеренно: отдача файлов и загрузка — операции ввода-вывода,
+# потоки справляются с ними лучше, чем отдельные синхронные процессы,
+# и занимают меньше памяти на VPS с 1 ГБ.
+ExecStart=/home/mycloud/my-cloud/.venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8000 \
+    --worker-class gthread \
+    --workers 2 \
+    --threads 4 \
+    --timeout 120 \
+    --graceful-timeout 30 \
+    --access-logfile - \
+    --error-logfile -
+
+Restart=on-failure
+RestartSec=5
+
+# Минимальные ограничения процесса: без новых привилегий и с отдельным /tmp.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

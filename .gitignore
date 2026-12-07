@@ -12,3 +12,5 @@ node_modules/
 .vscode/
 *.log
 ui_shots/
+
+deploy/DEPLOY.md
