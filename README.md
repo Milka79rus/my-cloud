@@ -10,6 +10,10 @@
 **Стек:** Python 3.10+, Django 5.1, Django REST Framework, PostgreSQL, React 18,
 Redux Toolkit, React Router 6, Vite.
 
+**Ссылка на репозиторий:** https://github.com/Milka79rus/my-cloud
+
+**Стенд:** http://195.208.113.18
+
 ---
 
 ## Содержание
@@ -508,8 +512,8 @@ python manage.py changepassword admin
 ### Три переменные, без которых не заработает
 
 - `DJANGO_DEBUG=False` — иначе Django отдаёт отладочные страницы с кодом и настройками;
-- `DJANGO_ALLOWED_HOSTS=IP_СЕРВЕРА` — иначе ответ `400 Bad Request` на любой запрос;
-- `DJANGO_CSRF_TRUSTED_ORIGINS=http://IP_СЕРВЕРА` — иначе вход и регистрация падают с `403`.
+- `DJANGO_ALLOWED_HOSTS=195.208.113.18` — иначе ответ `400 Bad Request` на любой запрос;
+- `DJANGO_CSRF_TRUSTED_ORIGINS=http://195.208.113.18` — иначе вход и регистрация падают с `403`.
 
 Значения записываются без кавычек и без пробелов вокруг `=` — файл читает systemd.
 
@@ -523,7 +527,7 @@ python manage.py changepassword admin
 cd frontend
 npm run build
 cd ..
-scp -r frontend_dist root@IP_СЕРВЕРА:/home/mycloud/my-cloud/
+scp -r frontend_dist root@195.208.113.18:/home/mycloud/my-cloud/
 ```
 
 На сервере владельцем загруженных файлов будет root — вернуть их приложению:
